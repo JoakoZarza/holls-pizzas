@@ -38,7 +38,17 @@ function ahoraEnPosadas(fecha = new Date()) {
   return { dia: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(v('weekday')), hora: Number(v('hour')) };
 }
 
-if (typeof module !== 'undefined') module.exports = { PIZZAS, abierto, ahoraEnPosadas };
+// Un cuadro de caída libre: px, segundos, y hacia abajo
+const GRAVEDAD = 1800;
+function paso(p, dt) {
+  p.vy += GRAVEDAD * dt;
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
+  p.giro += p.vgiro * dt;
+  return p;
+}
+
+if (typeof module !== 'undefined') module.exports = { PIZZAS, abierto, ahoraEnPosadas, paso };
 
 if (typeof document !== 'undefined') {
   const $ = (id) => document.getElementById(id);
@@ -58,7 +68,7 @@ if (typeof document !== 'undefined') {
 
   $('lista').innerHTML = PIZZAS.map(([foto, nombre, extras, entera, media], i) => `
     <li data-aparece style="--i:${i % 4}">
-      <img src="img/${foto}.webp" alt="" loading="lazy" width="600" height="560">
+      <div class="foto"><i></i><i></i><i></i><img src="img/${foto}.webp" alt="" loading="lazy" width="600" height="560"></div>
       <h3>${nombre}</h3>
       <p>${extras}</p>
       <dl><div><dt>Entera</dt><dd>${plata(entera)}</dd></div><div><dt>Media</dt><dd>${plata(media)}</dd></div></dl>
@@ -122,4 +132,46 @@ if (typeof document !== 'undefined') {
     ver.unobserve(e.target);
   }), { rootMargin: '0px 0px -8% 0px' });
   requestAnimationFrame(() => document.querySelectorAll('[data-letras], [data-aparece]').forEach((el) => ver.observe(el)));
+
+  // Las fotos solo se mueven mientras están en pantalla
+  const enVista = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('vivo', e.isIntersecting)));
+  document.querySelectorAll('#lista .foto').forEach((f) => enVista.observe(f));
+
+  // Easter egg: tocar un lugar "no tocable" hace saltar un emoji
+  const EMOJIS = [['🍕', '1f355'], ['😍', '1f60d'], ['🤤', '1f924']];
+  const sinMovimiento = matchMedia('(prefers-reduced-motion: reduce)');
+  const azar = (min, max) => min + Math.random() * (max - min);
+  let volando = 0;
+  document.addEventListener('click', (e) => {
+    if (sinMovimiento.matches || volando >= 30) return;
+    if (e.target.closest('a, button, input, select, textarea, label, summary') || !getSelection().isCollapsed) return;
+    const [letra, codigo] = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    // Imagen con el dibujo de iOS; si no carga, queda el emoji del dispositivo
+    const el = new Image();
+    el.src = `https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64/${codigo}.png`;
+    el.alt = '';
+    let nodo = el;
+    el.onerror = () => {
+      const texto = document.createElement('span');
+      texto.textContent = letra;
+      texto.className = nodo.className;
+      texto.setAttribute('aria-hidden', 'true');
+      nodo.replaceWith(texto);
+      nodo = texto;
+    };
+    el.className = 'salta';
+    document.body.append(el);
+    volando++;
+    const p = { x: e.clientX, y: e.clientY, vx: azar(-260, 260), vy: azar(-850, -550), giro: azar(-30, 30), vgiro: azar(-300, 300) };
+    let antes = performance.now();
+    const cuadro = (ahora) => {
+      paso(p, Math.min((ahora - antes) / 1000, 0.05));
+      antes = ahora;
+      nodo.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) rotate(${p.giro}deg)`;
+      if (p.y < innerHeight + 60) return requestAnimationFrame(cuadro);
+      nodo.remove();
+      volando--;
+    };
+    cuadro(antes);
+  });
 }
