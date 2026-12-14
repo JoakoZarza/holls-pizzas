@@ -56,8 +56,8 @@ if (typeof document !== 'undefined') {
   marcarHorario();
   setInterval(marcarHorario, 60000);
 
-  $('lista').innerHTML = PIZZAS.map(([foto, nombre, extras, entera, media]) => `
-    <li>
+  $('lista').innerHTML = PIZZAS.map(([foto, nombre, extras, entera, media], i) => `
+    <li data-aparece style="--i:${i % 4}">
       <img src="img/${foto}.webp" alt="" loading="lazy" width="600" height="560">
       <h3>${nombre}</h3>
       <p>${extras}</p>
@@ -71,10 +71,17 @@ if (typeof document !== 'undefined') {
   izq.value = 'pepperoni';
   der.value = 'rucula';
 
+  // La mitad nueva entra girando cuando ya cargó
+  const cambiarFoto = (img, src) => {
+    if (img.getAttribute('src') === src) return;
+    img.classList.add('cambia');
+    img.onload = img.onerror = () => requestAnimationFrame(() => img.classList.remove('cambia'));
+    img.src = src;
+  };
   const armar = () => {
     const [a, b] = [izq, der].map((s) => s.selectedOptions[0].text);
-    $('foto-izq').src = `img/${izq.value}.webp`;
-    $('foto-der').src = `img/${der.value}.webp`;
+    cambiarFoto($('foto-izq'), `img/${izq.value}.webp`);
+    cambiarFoto($('foto-der'), `img/${der.value}.webp`);
     $('plato').setAttribute('aria-label', `Pizza mitad ${a} y mitad ${b}`);
     $('pedir-mitad').href = 'https://wa.me/543764743367?text=' +
       encodeURIComponent(`¡Hola! Quiero una pizza mitad ${a} y mitad ${b}.`);
@@ -82,4 +89,37 @@ if (typeof document !== 'undefined') {
   izq.addEventListener('change', armar);
   der.addEventListener('change', armar);
   armar();
+
+  // Títulos letra por letra (el texto completo queda en aria-label)
+  document.querySelectorAll('[data-letras]').forEach((titulo) => {
+    let i = 0;
+    const partir = (nodo) => {
+      [...nodo.childNodes].forEach((hijo) => {
+        if (hijo.nodeType !== 3) return partir(hijo);
+        const trozos = hijo.textContent.split(/(\s+)/).map((t) => {
+          if (!t.trim()) return document.createTextNode(t);
+          const palabra = document.createElement('span');
+          palabra.className = 'palabra';
+          palabra.ariaHidden = 'true';
+          [...t].forEach((c) => {
+            const letra = document.createElement('span');
+            letra.className = 'letra';
+            letra.style.setProperty('--i', i++);
+            letra.textContent = c;
+            palabra.append(letra);
+          });
+          return palabra;
+        });
+        hijo.replaceWith(...trozos);
+      });
+    };
+    partir(titulo);
+  });
+
+  const ver = new IntersectionObserver((entradas) => entradas.forEach((e) => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('visto');
+    ver.unobserve(e.target);
+  }), { rootMargin: '0px 0px -8% 0px' });
+  requestAnimationFrame(() => document.querySelectorAll('[data-letras], [data-aparece]').forEach((el) => ver.observe(el)));
 }

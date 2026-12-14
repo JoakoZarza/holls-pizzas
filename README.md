@@ -3,5 +3,6 @@
 Demo estática (no es el sitio oficial). Abrir `index.html`.
 
 - Carta, precios y fotos: `app.js` e `img/`. Precios del 14/12/2026.
-- `img/hero.webp` es ilustrativa, generada con IA.
+- `img/hero.webp` y `img/mascota.webp` son generadas con IA (Google Flow).
+- `img/foto-*.webp`: fotos del Instagram de Holl's.
 - Prueba: `node test.js`
