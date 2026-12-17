@@ -21,6 +21,7 @@ p { max-width: 60ch; }
 :focus-visible { outline: 3px solid var(--queso); outline-offset: 3px; }
 .mitad :focus-visible { outline-color: var(--tinta); }
 
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 20; background: var(--crema); color: var(--tinta); padding: .75rem 1rem; }
 

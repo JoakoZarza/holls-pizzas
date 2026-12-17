@@ -48,11 +48,20 @@ function paso(p, dt) {
   return p;
 }
 
-if (typeof module !== 'undefined') module.exports = { PIZZAS, abierto, ahoraEnPosadas, paso };
+const plata = (n) => '$' + n.toLocaleString('es-AR');
+// La carta se escribe en index.html con `node build.js`, para que buscadores e IA la lean sin JS
+const fila = ([foto, nombre, extras, entera, media], i) => `
+    <li data-aparece style="--i:${i % 4}">
+      <div class="foto"><i></i><i></i><i></i><img src="img/${foto}.webp" alt="" loading="lazy" width="600" height="560"></div>
+      <h3>${nombre}</h3>
+      <p>${extras}</p>
+      <dl><div><dt>Entera</dt><dd>${plata(entera)}</dd></div><div><dt>Media</dt><dd>${plata(media)}</dd></div></dl>
+    </li>`;
+
+if (typeof module !== 'undefined') module.exports = { PIZZAS, CIERRE, abierto, ahoraEnPosadas, paso, plata, fila };
 
 if (typeof document !== 'undefined') {
   const $ = (id) => document.getElementById(id);
-  const plata = (n) => '$' + n.toLocaleString('es-AR');
 
   const marcarHorario = () => {
     const { dia, hora } = ahoraEnPosadas();
@@ -65,14 +74,6 @@ if (typeof document !== 'undefined') {
   };
   marcarHorario();
   setInterval(marcarHorario, 60000);
-
-  $('lista').innerHTML = PIZZAS.map(([foto, nombre, extras, entera, media], i) => `
-    <li data-aparece style="--i:${i % 4}">
-      <div class="foto"><i></i><i></i><i></i><img src="img/${foto}.webp" alt="" loading="lazy" width="600" height="560"></div>
-      <h3>${nombre}</h3>
-      <p>${extras}</p>
-      <dl><div><dt>Entera</dt><dd>${plata(entera)}</dd></div><div><dt>Media</dt><dd>${plata(media)}</dd></div></dl>
-    </li>`).join('');
 
   const izq = $('izq');
   const der = $('der');
@@ -105,7 +106,7 @@ if (typeof document !== 'undefined') {
     let i = 0;
     const partir = (nodo) => {
       [...nodo.childNodes].forEach((hijo) => {
-        if (hijo.nodeType !== 3) return partir(hijo);
+        if (hijo.nodeType !== 3) return hijo.classList.contains('solo-lector') || partir(hijo);
         const trozos = hijo.textContent.split(/(\s+)/).map((t) => {
           if (!t.trim()) return document.createTextNode(t);
           const palabra = document.createElement('span');
